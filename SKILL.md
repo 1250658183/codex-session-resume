@@ -32,6 +32,18 @@ Codex 原始数据只读，不会被修改。
 - 列表用 `--json` 便于准确解析也可以，但向用户展示时整理为易读的 id、标题、时间、首条消息。
 - 工具调用被当前权限模式阻止时，才向用户说明权限原因并退化为给出手动命令；在正常可执行权限下必须自己完成。
 
+## 首次安装后立即调用（同一会话，无需重启）
+
+新机器上用户可能会说“安装 <GitHub 链接> 中的技能，并列出当前工作区的 Codex 会话”。这类请求由仓库 `README.md` 的“一句话安装并使用”协议处理；若你已把仓库拉到本地（如 `/tmp/codex-session-resume`），可直接：
+
+```bash
+bash /tmp/codex-session-resume/install.sh --list
+# 或转换指定会话
+bash /tmp/codex-session-resume/install.sh --convert latest --last-turns 8
+```
+
+`install.sh --list` 会先安装到 `~/.qoder/skills/codex-session-resume/`，再立即执行 `codex_to_qoder.py list --cwd "$PWD"`。安装完成后，即使**当前会话的 Skill 列表尚未刷新**，也可以直接读取安装目录下的本 `SKILL.md` 并运行其中的脚本；后续新会话会自动发现本技能。
+
 ## 脚本
 
 脚本目录：本技能目录下的 `scripts/`（安装后通常为 `~/.qoder/skills/codex-session-resume/scripts/`；项目级安装为 `<project>/.agents/skills/codex-session-resume/scripts/`）。
@@ -44,10 +56,12 @@ Codex 原始数据只读，不会被修改。
 
 ## 标准流程（在当前 qodercli 会话中被调用时）
 
+设本技能目录为 `SKILL_DIR`（通常是 `~/.qoder/skills/codex-session-resume`，项目级是 `<project>/.agents/skills/codex-session-resume`），或改为直接使用 `codex_to_qoder.py` 的绝对路径：
+
 1. 查看可选会话：
 
 ```bash
-python3 ~/.qoder/skills/codex-session-resume/scripts/codex_to_qoder.py list --cwd "$PWD"
+python3 "$SKILL_DIR/scripts/codex_to_qoder.py" list --cwd "$PWD"
 ```
 
 若匹配多个会话，展示 id、轮数、首条用户消息、goal 状态，让用户选择；用户明确给了 id/路径就直接用。
@@ -55,12 +69,12 @@ python3 ~/.qoder/skills/codex-session-resume/scripts/codex_to_qoder.py list --cw
 2. 转换（默认策略：保留全部人类消息与助手回复，工具输入/输出按字符预算截断，总预算约 12 万字符 ≈ 7~8 万 tokens，避免撑爆 context）：
 
 ```bash
-python3 ~/.qoder/skills/codex-session-resume/scripts/codex_to_qoder.py convert <SESSION>
+python3 "$SKILL_DIR/scripts/codex_to_qoder.py" convert <SESSION>
 # 会话很长时只导入最近几轮，或不要工具记录：
-python3 ~/.qoder/skills/codex-session-resume/scripts/codex_to_qoder.py convert <SESSION> --last-turns 8
-python3 ~/.qoder/skills/codex-session-resume/scripts/codex_to_qoder.py convert <SESSION> --no-tools
+python3 "$SKILL_DIR/scripts/codex_to_qoder.py" convert <SESSION> --last-turns 8
+python3 "$SKILL_DIR/scripts/codex_to_qoder.py" convert <SESSION> --no-tools
 # 想要更完整（更大 token 开销）：
-python3 ~/.qoder/skills/codex-session-resume/scripts/codex_to_qoder.py convert <SESSION> --max-chars 300000 --tool-output-chars 1200
+python3 "$SKILL_DIR/scripts/codex_to_qoder.py" convert <SESSION> --max-chars 300000 --tool-output-chars 1200
 ```
 
 常用选项：`--max-chars`（总字符预算，0 不限）、`--tool-output-chars`（默认 500）、`--tool-input-chars`（默认 300）、`--last-turns N`（只导最后 N 轮用户消息）、`--no-tools`、`--out-id`、`--cwd`（session 归属工作区，默认取 codex 会话的 cwd）、`--dry-run`、`--force`。

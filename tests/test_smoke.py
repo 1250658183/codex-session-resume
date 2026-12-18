@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -198,8 +199,40 @@ class ConvertTest(unittest.TestCase):
         subprocess.check_call(["bash", str(REPO / "install.sh"), "--project", str(dest)])
         target = dest / ".agents" / "skills" / "codex-session-resume"
         self.assertTrue((target / "SKILL.md").exists())
+        self.assertTrue((target / "README.md").exists())
         self.assertTrue((target / "scripts" / "codex_to_qoder.py").exists())
         self.assertTrue((target / "scripts" / "resume.sh").exists())
+
+    def install_env(self):
+        env = os.environ.copy()
+        env["CODEX_HOME"] = str(self.codex_home)
+        env["QODER_CONFIG_DIR"] = str(self.qoder_root)
+        return env
+
+    def test_install_list_action(self):
+        dest = self.root / "proj-list"
+        dest.mkdir()
+        out = subprocess.check_output(
+            ["bash", str(REPO / "install.sh"), "--project", str(dest),
+             "--list", "--cwd", CWD, "--json"],
+            env=self.install_env(), text=True,
+        )
+        infos = json.loads(out)
+        self.assertEqual(len(infos), 1)
+        self.assertEqual(infos[0]["id"], SID)
+        self.assertTrue((dest / ".agents" / "skills" / "codex-session-resume" / "SKILL.md").exists())
+
+    def test_install_convert_action(self):
+        dest = self.root / "proj-convert"
+        dest.mkdir()
+        out = subprocess.check_output(
+            ["bash", str(REPO / "install.sh"), "--project", str(dest),
+             "--convert", SID, "--cwd", CWD],
+            env=self.install_env(), text=True,
+        )
+        summary = json.loads(out)
+        self.assertEqual(summary["source_session_id"], SID)
+        self.assertTrue(Path(summary["qoder_session_path"]).exists())
 
 
 if __name__ == "__main__":
