@@ -11,7 +11,7 @@
 
 1. **Codex 任务接力**：Codex 里跑了很长的实验/开发会话，想换到 qodercli 继续未完成的工作，又不想重新口头交接上下文。
 2. **跨 CLI 迁移历史**：把 Codex 的对话、工具调用记录导入 Qoder，保留可追溯的历史，再让 Qoder 接力。
-3. **给 agent 自动接入**：用户说“接力/恢复/resume 那个 codex 会话”时，agent 通过本技能的 `SKILL.md` 自动执行列会话 → 转换 → 给出 resume 命令。
+3. **给 agent 自动接入（自然语言触发）**：用户直接说“列出当前工作区的 Codex 会话”“转换指定 Codex 会话”“接力/resume 那个 codex 会话”，agent 通过本技能的 `SKILL.md` 自动执行列会话 → 转换 → 给出 resume 命令，无需用户手敲脚本。
 4. **归档/审阅**：把 Codex rollout JSONL 转成 Qoder 可读的会话文件，方便用 `qodercli --resume` 打开查看历史。
 
 ## 30 秒上手
@@ -138,7 +138,7 @@ Codex rollout 与 Qoder session 都是 JSONL 事件流，但结构不同。转�
 1. **qodercli（自动发现）**
    - 用户级：`./install.sh` → 安装到 `~/.qoder/skills/codex-session-resume/`
    - 项目级：`./install.sh --project [DIR]` → 安装到 `DIR/.agents/skills/codex-session-resume/`
-   - 重启/新开会话后，skill 列表中会出现 `codex-session-resume`；用户说“接力/resume/导入 codex 会话”时 agent 会自动使用。
+   - 重启/新开会话后，skill 列表中会出现 `codex-session-resume`；用户用自然语言说“列出当前工作区的 Codex 会话”“转换指定 Codex 会话”“接力/resume/导入 codex 会话”时，agent 会自动匹配并运行脚本完成任务，不需要用户手动敲命令。
 
 2. **其他支持 Agent Skills 的 CLI**（如 Claude Code 等）
    - 将本目录（至少 `SKILL.md` + `scripts/`）复制/软链到对应 skills 目录（例如 `~/.claude/skills/codex-session-resume/`、`~/.agents/skills/codex-session-resume/`）。

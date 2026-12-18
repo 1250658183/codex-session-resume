@@ -1,6 +1,6 @@
 ---
 name: codex-session-resume
-description: 把 Codex CLI 的会话（~/.codex/sessions/**/rollout-*.jsonl）导入为 Qoder CLI 可 -r/--resume 的原生 session，实现跨工具接力。当用户要求加载/恢复/resume/导入/接管/接力 codex 会话，或提到 codex CLI session、rollout-*.jsonl、跨 CLI 交接上下文、继续 codex 的对话时使用。
+description: 把 Codex CLI 的会话（~/.codex/sessions/**/rollout-*.jsonl）导入为 Qoder CLI 可 -r/--resume 的原生 session，实现跨工具接力。当用户用自然语言要求“列出/查看当前或所有工作区的 Codex 会话”“转换/导入指定或最新的 Codex 会话”“恢复/接力/继续/接管/resume codex 会话”，或提到 codex CLI session、rollout-*.jsonl、Codex 历史记录、跨 CLI 交接上下文时使用。调用后由 agent 自动运行脚本完成列表、筛选与转换，不要让用户手动执行命令。
 ---
 
 # Codex 会话接力（resume Codex CLI session in qodercli）
@@ -10,6 +10,27 @@ description: 把 Codex CLI 的会话（~/.codex/sessions/**/rollout-*.jsonl）�
 `qodercli --resume <qoder-session-id>` 即可加载完整历史并继续对话。
 
 Codex 原始数据只读，不会被修改。
+
+## 自然语言触发与自动执行（必须遵守）
+
+用户不需要自己敲脚本；只要用自然语言表达下列意图，agent 就应当加载本 SKILL，并**立即调用脚本自动完成**，不要把命令交给用户手动执行：
+
+| 用户自然语言（示例） | 自动执行 |
+| --- | --- |
+| “列出当前工作区的 Codex 会话” / “看看这里有哪些 codex session” | `python3 <脚本目录>/codex_to_qoder.py list --cwd "$PWD"` |
+| “列出所有 Codex 会话” / “看看别的目录的 codex 会话” | `list --all`（或 `list --cwd <指定目录>`） |
+| “转换/导入指定 Codex 会话”（给了 id、id 前缀、序号、标题、路径） | `convert <对应 SESSION>`，输出结果与恢复命令 |
+| “转换/导入最新（最近）的 Codex 会话” / 未指定且只有一个匹配 | `convert latest`（或在 `<cwd>` 下 `convert <唯一会话>`） |
+| “恢复/接力/继续/resume 那个 Codex 会话” | 先 `convert`，再给出恢复命令（见下文“告知用户如何接力”） |
+| “对当前 Codex 会话继续做 XXX” | 先 `convert`，把 `qoder_session_id` 与续跑命令交给用户，或按用户要求用非交互方式续跑 |
+
+执行规则：
+
+- 先解析脚本路径：优先使用**本 SKILL.md 同级目录**下的 `scripts/codex_to_qoder.py`（安装后通常为 `~/.qoder/skills/codex-session-resume/scripts/codex_to_qoder.py`，项目级为 `<project>/.agents/skills/codex-session-resume/scripts/codex_to_qoder.py`）。
+- 默认工作区取当前 `PWD`；用户说“指定会话”时，按用户给的 id / id 前缀 / 标题 / 列表序号 / rollout 路径匹配；用户说“最新/最近/默认”或当前工作区只有一个会话时，直接转换，不必反问。
+- 只有存在多个候选且无法从用户描述确定目标时，才先展示列表让用户选。
+- 列表用 `--json` 便于准确解析也可以，但向用户展示时整理为易读的 id、标题、时间、首条消息。
+- 工具调用被当前权限模式阻止时，才向用户说明权限原因并退化为给出手动命令；在正常可执行权限下必须自己完成。
 
 ## 脚本
 
